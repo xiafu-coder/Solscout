@@ -1,0 +1,109 @@
+# SolScout — a grounded new-pool scout for Solana DEXes
+
+SolScout is an autonomous agent that watches every new Solana DEX pool, screens
+each one against a transparent, user-editable ruleset, drops the obvious rug
+patterns, and publishes a **daily brief in which every single figure is
+traceable to the exact CoinGecko API call that produced it** — including a full
+appendix of every request the run made.
+
+Built for the **Long Tail hackathon** (CoinGecko API × Superteam, 1–15 December
+2026), AI Agents track. Built from scratch during the hackathon window.
+
+## Why grounded
+
+Agentic crypto content usually fails at trust: you cannot tell a real number
+from an invented one. SolScout takes the opposite design:
+
+- **No free text without data.** The brief's narrative is assembled from
+  structured check results; every value line ends with the endpoint that
+  produced it.
+- **Auditable runs.** Each run writes `reports/scout_run_<ts>.json` with the
+  complete call log (path, params, HTTP status, latency, timestamp). Re-run the
+  same parameters and compare.
+- **Transparent rules.** Gates live in `solscout/ruleset.yml` in plain YAML —
+  no black-box score. The brief prints the exact ruleset used and, for every
+  dropped pool, the exact gate(s) it failed with its value vs. threshold.
+
+## Quickstart
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env            # add your CoinGecko API key
+python -m solscout.cli run      # one-shot scan → reports/brief-<ts>.md
+```
+
+Watch mode (continuous screening, e.g. every 30 minutes):
+
+```bash
+python -m solscout.cli watch --interval 1800
+```
+
+Optional Telegram delivery: set `TG_BOT_TOKEN` and `TG_CHAT_ID` and add
+`--telegram`.
+
+Example run (2026-12-03): 14 newest Solana pools screened in 10 seconds with
+31 API calls → 8 watchlist pools, 6 dropped with reasons. See
+[`reports/`](reports/) for a real generated brief.
+
+## How CoinGecko API is used
+
+| Endpoint | Role in the agent |
+| --- | --- |
+| `GET /onchain/pools/megafilter` | Discovery of new pools: `networks=solana`, `pool_created_hour_max=24`, `sort=pool_created_at_desc`, `include=base_token,quote_token,dex,network`. This Analyst-plan endpoint is the backbone — it supplies liquidity, FDV, volume and per-window transaction stats used by most gates. |
+| `GET /onchain/networks/solana/tokens/{addr}/info` | Token profile and social presence (websites, twitter, discord) — an info-level trust signal. |
+| `GET /onchain/networks/solana/tokens/{addr}/top_holders` | Holder concentration (top-10 share of supply) — info-level rug-risk signal when indexed. |
+| `GET /onchain/networks/solana/pools/{addr}/trades` | Available for deeper trade-level evidence (used by `--deep`, see roadmap). |
+
+Every response is parsed into typed checks; nothing is eyeballed. CoinGecko
+data is the core of the product: without it there is no discovery, no screening
+and no brief.
+
+Attribution: briefs carry an attribution line to CoinGecko API & GeckoTerminal.
+
+## How Solana is used
+
+Everything the agent screens is Solana onchain activity:
+
+- Pools on Solana DEXes (PumpSwap, Raydium, Meteora, Orca and others) discovered
+  via the CoinGecko onchain network `solana`.
+- Token mint addresses are native Solana addresses; the brief links each pool to
+  its GeckoTerminal page (`geckoterminal.com/solana/pools/<address>`).
+- Transaction and trader statistics (buys/sells/unique traders per 5m→24h
+  windows) come from Solana DEX trade events.
+
+## The ruleset (transparent by design)
+
+Fail-level gates (a pool is dropped when any fails): pool age, liquidity ≥
+$10k, legit quote token (SOL/USDC/USDT), ≥10 unique traders in 1h, ≥20
+transactions in 1h, two-sided trading over 24h, FDV-to-liquidity sanity.
+
+Info-level notes (never reject, only annotate): buy/sell balance, 24h
+turnover (wash-trading hint), top-10 holder share, social links, CoinGecko
+coin mapping.
+
+Edit `solscout/ruleset.yml` to fit your own risk appetite — the brief prints
+the ruleset actually used, so reports are never ambiguous about thresholds.
+
+## Design notes & limitations
+
+- Honeypot checking (`no_honeypot` on megafilter) is **not supported for
+  Solana** by the CoinGecko API; SolScout relies on behavioural proxies instead
+  (two-sided trading, turnover, holder concentration) and says so honestly in
+  its output.
+- Very new tokens may have unverified FDV (`null`) and not-yet-indexed holders;
+  SolScout reports these as `n/a` rather than guessing.
+
+## Roadmap
+
+- Trade-level anomaly evidence via the trades endpoint (sniper-wallet patterns).
+- `--deep` mode for the watchlist top-N with pool OHLCV history.
+- Per-user ruleset profiles and Telegram push of new watchlist entries.
+
+## Disclaimer
+
+Automated screening output, not financial advice. New pools are extremely high
+risk by definition; the watchlist means "cleared these gates", nothing more.
+
+## License
+
+MIT

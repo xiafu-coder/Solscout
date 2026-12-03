@@ -1,0 +1,23 @@
+# SolScout ruleset — every threshold is explicit and user-editable.
+# A pool must PASS all "fail"-level rules to reach the watchlist;
+# "info"-level rules never reject a pool, they only add notes.
+
+network: solana
+
+# Screening window: only pools created in the last N hours.
+max_pool_age_hours: 24
+
+# Fail-level rules (a pool is dropped when any of these fails).
+min_liquidity_usd: 10000          # reserve_in_usd — thin liquidity is the #1 rug vector
+max_pool_age_hours_rule: 24       # hard cap, same as the discovery window
+allowed_quote_tokens: [SOL, USDC, USDT]  # legit quote assets only
+min_unique_traders_h1: 10         # a real crowd, not two wallets
+min_transactions_h1: 20           # some real activity
+no_sell_freeze_h24_buys_min: 20   # >=N buys and 0 sells over h24 = one-sided anomaly
+max_fdv_to_liquidity_ratio: 120   # inflated FDV on a tiny pool
+
+# Info-level rules (never reject, only annotate).
+warn_buy_sell_ratio_h24_low: 0.15   # heavy sell pressure
+warn_buy_sell_ratio_h24_high: 10.0  # heavy one-sided accumulation
+warn_volume_to_liquidity_h24: 50.0  # extreme turnover = wash-trading hint
+max_top10_holders_pct: 70.0         # when holder data is available
