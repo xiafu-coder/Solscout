@@ -41,9 +41,24 @@ python -m solscout.cli watch --interval 1800
 Optional Telegram delivery: set `TG_BOT_TOKEN` and `TG_CHAT_ID` and add
 `--telegram`.
 
-Example run (2026-12-03): 14 newest Solana pools screened in 10 seconds with
-31 API calls → 8 watchlist pools, 6 dropped with reasons. See
-[`reports/`](reports/) for a real generated brief.
+Example run (2026-12-03 02:37 UTC): 14 newest Solana pools screened in 10.6
+seconds with 31 API calls → 2 watchlist pools, 12 dropped with exact reasons.
+See [`reports/brief-2026-12-03-0237.md`](reports/brief-2026-12-03-0237.md) for
+the real generated brief.
+
+## Screenshots — from the real run of 2026-12-03
+
+**1. One command, live run** — discovery, screening, watchlist/dropped counts, full audit trail:
+
+![SolScout live run](docs/screenshots/shot-run.svg)
+
+**2. Watchlist card** — every gate with its value, threshold and the endpoint that produced it:
+
+![Watchlist card](docs/screenshots/shot-watchlist.svg)
+
+**3. Dropped pools + grounding appendix** — exact failure reasons, then the complete call log:
+
+![Dropped table and grounding appendix](docs/screenshots/shot-grounding.svg)
 
 ## How CoinGecko API is used
 

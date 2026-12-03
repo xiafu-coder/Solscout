@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="452" viewBox="0 0 920 452" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<rect width="920" height="452" fill="#0d1117"/>
+<rect width="920" height="44" fill="#161b22"/>
+<circle cx="24" cy="22" r="7" fill="#f85149"/><circle cx="46" cy="22" r="7" fill="#d29922"/><circle cx="68" cy="22" r="7" fill="#3fb950"/>
+<text x="460.0" y="27" text-anchor="middle" font-size="13" fill="#8b949e">brief — watchlist card with per-gate evidence</text>
+<text x="26" y="66" font-size="13.5" fill="#c9d1d9">
+<text x="26" y="86" font-size="13.5" fill="#e6edf3">## Watchlist — pools that cleared every gate</text>
+<text x="26" y="106" font-size="13.5" fill="#c9d1d9"> </text>
+<text x="26" y="126" font-size="13.5" fill="#d29922">### 1. dePad / SOL — Meteora DAMM V2, liquidity $42.5k</text>
+<text x="26" y="146" font-size="13.5" fill="#c9d1d9"> </text>
+<text x="26" y="166" font-size="13.5" fill="#c9d1d9">pool age              PASS   value 0.0h  (gate &lt;= 24h)      megafilter pool_created_at</text>
+<text x="26" y="186" font-size="13.5" fill="#c9d1d9">liquidity             PASS   value $42.5k (gate &gt;= $10.0k)    megafilter reserve_in_usd</text>
+<text x="26" y="206" font-size="13.5" fill="#c9d1d9">quote token           PASS   value SOL     (gate SOL|USDC|USDT)</text>
+<text x="26" y="226" font-size="13.5" fill="#c9d1d9">unique traders (1h)   PASS   value 165     (gate &gt;= 10)       megafilter tx.h1.unique_traders</text>
+<text x="26" y="246" font-size="13.5" fill="#c9d1d9">transactions (1h)     PASS   value 351     (gate &gt;= 20)       megafilter transactions.h1</text>
+<text x="26" y="266" font-size="13.5" fill="#c9d1d9">two-sided trading 24h PASS   value 159 buys / 81 sells</text>
+<text x="26" y="286" font-size="13.5" fill="#8b949e">FDV sanity            n/a    FDV not verified                 megafilter fdv_usd</text>
+<text x="26" y="306" font-size="13.5" fill="#8b949e">top-10 holders        n/a    holder data not indexed yet      /tokens/{addr}/top_holders</text>
+<text x="26" y="326" font-size="13.5" fill="#c9d1d9"> </text>
+<text x="26" y="346" font-size="13.5" fill="#d29922">### 2. Jellykit / SOL — PumpSwap, liquidity $11.8k</text>
+<text x="26" y="366" font-size="13.5" fill="#3fb950">liquidity $11.8k · vol $1.0k · 33 buys / 15 sells · 31 traders/1h · 48 tx/1h  → all gates PASS</text>
+<text x="26" y="386" font-size="13.5" fill="#c9d1d9"> </text>
+<text x="26" y="406" font-size="13.5" fill="#8b949e">12 dropped pools follow, each with value vs threshold — no eyeballing.</text>
+</svg>
