@@ -141,7 +141,7 @@ def evaluate_pool(
     )
 
     # --- rule: unique traders (h1) ----------------------------------------
-    tx1 = a.get("transactions", {}).get("h1", {})
+    tx1 = (a.get("transactions") or {}).get("h1") or {}
     traders_h1 = tx1.get("unique_traders")
     checks.append(
         Check(
@@ -155,37 +155,75 @@ def evaluate_pool(
     )
 
     # --- rule: transaction count (h1) --------------------------------------
-    tx_count_h1 = (tx1.get("buys") or 0) + (tx1.get("sells") or 0)
-    checks.append(
-        Check(
-            "transactions (1h)",
-            FAIL,
-            tx_count_h1 >= rules["min_transactions_h1"],
-            str(tx_count_h1),
-            f">= {rules['min_transactions_h1']}",
-            "megafilter transactions.h1",
+    # Unknown-vs-zero distinction (audit fix): when the API returns no h1
+    # buys/sells at all, the gate cannot be evaluated — passed=None puts the
+    # pool in INCOMPLETE. A fake 0 would mislabel a data gap as a violation.
+    buys1, sells1 = tx1.get("buys"), tx1.get("sells")
+    if buys1 is None or sells1 is None:
+        checks.append(
+            Check(
+                "transactions (1h)",
+                FAIL,
+                None,
+                "h1 stats missing",
+                f">= {rules['min_transactions_h1']}",
+                "megafilter transactions.h1",
+            )
         )
-    )
+    else:
+        tx_count_h1 = (buys1 or 0) + (sells1 or 0)
+        checks.append(
+            Check(
+                "transactions (1h)",
+                FAIL,
+                tx_count_h1 >= rules["min_transactions_h1"],
+                str(tx_count_h1),
+                f">= {rules['min_transactions_h1']}",
+                "megafilter transactions.h1",
+            )
+        )
 
     # --- rule: no sell-freeze over h24 -------------------------------------
-    tx24 = a.get("transactions", {}).get("h24", {})
-    buys24, sells24 = tx24.get("buys") or 0, tx24.get("sells") or 0
-    if sells24 == 0 and buys24 >= rules["no_sell_freeze_h24_buys_min"]:
-        freeze_ok = False
-        val = f"{buys24} buys / 0 sells"
-    else:
-        freeze_ok = True
-        val = f"{buys24} buys / {sells24} sells"
-    checks.append(
-        Check(
-            "two-sided trading (24h)",
-            FAIL,
-            freeze_ok,
-            val,
-            f"0 sells only when buys < {rules['no_sell_freeze_h24_buys_min']}",
-            "megafilter transactions.h24",
+    # Same unknown-vs-zero distinction (audit fix): absent h24 stats must
+    # never pose as a PASS. "0 buys / 0 sells" used to be indistinguishable
+    # from "API returned nothing", so a pool with missing data cleared the
+    # gate unverified. Missing data -> passed=None -> INCOMPLETE; real 0/0
+    # still evaluates normally (a dead pool already fails the h1 gates).
+    tx24 = (a.get("transactions") or {}).get("h24") or {}
+    buys24, sells24 = tx24.get("buys"), tx24.get("sells")
+    if buys24 is None or sells24 is None:
+        checks.append(
+            Check(
+                "two-sided trading (24h)",
+                FAIL,
+                None,
+                "h24 stats missing",
+                f"0 sells only when buys < {rules['no_sell_freeze_h24_buys_min']}",
+                "megafilter transactions.h24",
+            )
         )
-    )
+    elif sells24 == 0 and buys24 >= rules["no_sell_freeze_h24_buys_min"]:
+        checks.append(
+            Check(
+                "two-sided trading (24h)",
+                FAIL,
+                False,
+                f"{buys24} buys / 0 sells",
+                f"0 sells only when buys < {rules['no_sell_freeze_h24_buys_min']}",
+                "megafilter transactions.h24",
+            )
+        )
+    else:
+        checks.append(
+            Check(
+                "two-sided trading (24h)",
+                FAIL,
+                True,
+                f"{buys24} buys / {sells24} sells",
+                f"0 sells only when buys < {rules['no_sell_freeze_h24_buys_min']}",
+                "megafilter transactions.h24",
+            )
+        )
 
     # --- rule: FDV / liquidity sanity --------------------------------------
     # Fail-level gate (per README). When CoinGecko has no FDV for a brand-new
@@ -269,11 +307,17 @@ def evaluate_pool(
             )
         )
     else:
-        # Tell "the API has not indexed this token yet" apart from "the API
-        # call itself failed (rate limit / server error)".
-        gap_note = "holder data not indexed yet"
-        if holders_status is not None and holders_status != 200:
+        # Tell four cases apart (audit fix): network-level failure (status 0),
+        # HTTP error, "endpoint not requested", and "requested but the token
+        # is too new to be indexed yet".
+        if holders_status == 0:
+            gap_note = "holder data unavailable (network error)"
+        elif holders_status is not None and holders_status != 200:
             gap_note = f"holder data unavailable (HTTP {holders_status})"
+        elif holders_status is None:
+            gap_note = "holder data not requested"
+        else:
+            gap_note = "holder data not indexed yet"
         checks.append(
             Check(
                 "top-10 holders share",
@@ -293,8 +337,11 @@ def evaluate_pool(
     social_value = (
         f"{len(websites)} site(s), twitter={'yes' if token_info.get('twitter_handle') else 'no'}"
     )
-    if not token_info and info_status is not None and info_status != 200:
-        social_value = f"token info unavailable (HTTP {info_status})"
+    if not token_info:
+        if info_status == 0:
+            social_value = "token info unavailable (network error)"
+        elif info_status is not None and info_status != 200:
+            social_value = f"token info unavailable (HTTP {info_status})"
     checks.append(
         Check(
             "social links",

@@ -7,6 +7,12 @@ Covers the findings of the 2026-12-06 external audit:
   4. 429/5xx are retried and surfaced, not silently swallowed,
   5. audit JSON filenames cannot collide within a minute.
 
+And the findings of the 2026-12-07 external audit:
+  6. missing h1/h24 transaction stats are data gaps, never fake PASS/FAIL,
+  7. triggered info-level warnings are rendered as WARN in the brief,
+  8. network-level errors (timeout/DNS/connection) degrade the auxiliary
+     endpoints instead of crashing the scan loop (status 0 = no HTTP answer).
+
 Run: python -m unittest discover -s tests -v   (no network, no API key)
 """
 
@@ -213,10 +219,10 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(client.holders_status, 500)
 
 
-def make_result():
+def make_result(pool=None):
     import solscout.scout as scout
 
-    pool = make_pool()
+    pool = pool or make_pool()
     checks = evaluate_pool(pool, make_included_bare(), RULES, {})
     hard_fails = [c for c in checks if c.level == FAIL and c.passed is False]
     screened = [
@@ -240,6 +246,128 @@ def make_result():
         dropped=[s for s in screened if s.hard_fails],
         api_calls=1,
     )
+
+
+class MissingTransactionsStatsTests(unittest.TestCase):
+    """Audit fix: absent h1/h24 stats are data gaps, never fake verdicts.
+
+    Before the fix the h24 gate turned a missing h24 block into
+    "0 buys / 0 sells" and PASSED it, and the h1 gate turned missing data
+    into a fake 0 and FAILED it — both wrong: unknown is not verified.
+    """
+
+    def _pool_without(self, window):
+        pool = make_pool()
+        del pool["attributes"]["transactions"][window]
+        return pool
+
+    def test_missing_h24_stats_is_a_gap_not_a_pass(self):
+        pool = self._pool_without("h24")
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        gate = next(c for c in checks if c.name == "two-sided trading (24h)")
+        self.assertIsNone(gate.passed)
+        self.assertEqual(gate.value, "h24 stats missing")
+        self.assertIn("two-sided trading (24h)", data_gaps(checks))
+        hard_fails = [c for c in checks if c.level == FAIL and c.passed is False]
+        self.assertFalse(hard_fails)  # -> INCOMPLETE, never watchlist
+
+    def test_missing_h1_stats_is_a_gap_not_a_fake_fail(self):
+        pool = self._pool_without("h1")
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        gate = next(c for c in checks if c.name == "transactions (1h)")
+        self.assertIsNone(gate.passed)
+        self.assertIn("transactions (1h)", data_gaps(checks))
+
+    def test_missing_whole_transactions_block_is_all_gaps(self):
+        pool = make_pool()
+        del pool["attributes"]["transactions"]
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        self.assertIn("transactions (1h)", data_gaps(checks))
+        self.assertIn("two-sided trading (24h)", data_gaps(checks))
+
+    def test_real_zero_h24_still_evaluates_normally(self):
+        pool = make_pool(buys24=0, sells24=0)
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        gate = next(c for c in checks if c.name == "two-sided trading (24h)")
+        self.assertTrue(gate.passed)
+        self.assertEqual(gate.value, "0 buys / 0 sells")
+
+    def test_real_sell_freeze_still_fails(self):
+        pool = make_pool(buys24=90, sells24=0)
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        gate = next(c for c in checks if c.name == "two-sided trading (24h)")
+        self.assertFalse(gate.passed)
+
+    def test_pool_with_missing_h24_is_incomplete_not_watchlist(self):
+        pool = self._pool_without("h24")
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        hard_fails = [c for c in checks if c.level == FAIL and c.passed is False]
+        self.assertFalse(hard_fails)
+        self.assertTrue(data_gaps(checks))
+
+
+class NetworkErrorTests(unittest.TestCase):
+    """Audit fix: timeouts / connection errors must degrade an auxiliary
+    endpoint to None + status marker, not crash the whole scan loop.
+    Status 0 = the request never produced an HTTP response."""
+
+    def _client_that_raises(self, exc):
+        session = FakeSession([])
+        session.get = mock.Mock(side_effect=exc)
+        return CoinGeckoClient(api_key="test", session=session)
+
+    def test_timeout_in_top_holders_returns_none_with_status_0(self):
+        import requests
+
+        client = self._client_that_raises(requests.Timeout("slow"))
+        self.assertIsNone(client.top_holders("solana", "addr"))
+        self.assertEqual(client.holders_status, 0)
+
+    def test_connection_error_in_token_info_returns_none_with_status_0(self):
+        import requests
+
+        client = self._client_that_raises(requests.ConnectionError("boom"))
+        self.assertIsNone(client.token_info("solana", "addr"))
+        self.assertEqual(client.info_status, 0)
+
+    def test_http_error_still_keeps_real_status(self):
+        session = FakeSession([FakeResponse(503)] * 3)
+        client = CoinGeckoClient(api_key="test", session=session)
+        self.assertIsNone(client.token_info("solana", "addr"))
+        self.assertEqual(client.info_status, 503)
+
+    def test_network_failure_shown_as_network_error_in_check(self):
+        pool = make_pool()
+        extras = {"token_info": {}, "holders": None, "info_status": 0, "holders_status": 0}
+        checks = evaluate_pool(pool, make_included_bare(), RULES, extras)
+        holders = next(c for c in checks if c.name == "top-10 holders share")
+        self.assertIn("network error", holders.value)
+        social = next(c for c in checks if c.name == "social links")
+        self.assertIn("network error", social.value)
+
+
+class BriefWarningTests(unittest.TestCase):
+    """Audit fix: an info check with passed=False used to be invisible in the
+    rendered brief. A triggered warning must show up as WARN."""
+
+    def _brief_for(self, pool):
+        from solscout.brief import render_brief
+
+        return render_brief(make_result(pool))
+
+    def test_triggered_buy_sell_warning_is_rendered(self):
+        pool = make_pool(buys24=120, sells24=3)  # ratio 40, threshold high=10
+        checks = evaluate_pool(pool, make_included_bare(), RULES, {})
+        triggered = [c for c in checks if c.level == "info" and c.passed is False]
+        self.assertTrue(triggered)  # sanity: the engine really triggered it
+        text = self._brief_for(pool)
+        self.assertIn("WARN", text)
+        self.assertIn("buy/sell balance (24h)", text)
+
+    def test_na_notes_still_rendered(self):
+        text = self._brief_for(make_pool())
+        self.assertIn("n/a", text)
+        self.assertIn("top-10 holders share", text)
 
 
 class SaveRunTests(unittest.TestCase):

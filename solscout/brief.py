@@ -99,9 +99,35 @@ def render_brief(result: RunResult) -> str:
         for c in s.checks:
             if c.level == "fail":
                 out.append(f"- `{c.name}`: **{c.mark}** — value {c.value} (gate {c.threshold}) · _{c.evidence}_")
-        for c in s.notes:
-            if c.passed is None:
+        # Audit fix: info-level checks must never be hidden. Previously only
+        # n/a notes were rendered — an info check that TRIGGERED (passed=False,
+        # e.g. abnormal buy/sell ratio, extreme turnover, holder concentration)
+        # stayed invisible, so the brief could advertise a pool while hiding
+        # the very warning the engine had found. Render all three groups.
+        info_notes = [c for c in s.notes if c.level == "info"]
+        warnings = [c for c in info_notes if c.passed is False]
+        unknowns = [c for c in info_notes if c.passed is None]
+        positives = [c for c in info_notes if c.passed is True]
+        if warnings:
+            out.append("**Notes — warnings triggered (informational, not gates):**")
+            out.append("")
+            for c in warnings:
+                out.append(
+                    f"- `{c.name}`: **WARN** — {c.value} (threshold {c.threshold}) · _{c.evidence}_"
+                )
+            out.append("")
+        if unknowns:
+            out.append("**Notes — data unavailable:**")
+            out.append("")
+            for c in unknowns:
                 out.append(f"- `{c.name}`: n/a — {c.value} · _{c.evidence}_")
+            out.append("")
+        if positives:
+            out.append("**Notes — positive signals:**")
+            out.append("")
+            for c in positives:
+                out.append(f"- `{c.name}`: {c.value} · _{c.evidence}_")
+            out.append("")
         out.append("")
 
     # --- incomplete -----------------------------------------------------------

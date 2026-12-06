@@ -151,8 +151,14 @@ class CoinGeckoClient:
             ).get("data", {})
             self.info_status = 200
             return data
-        except requests.HTTPError as exc:
-            self.info_status = exc.response.status_code if exc.response is not None else None
+        except requests.RequestException as exc:
+            # Audit fix: timeouts / DNS / connection errors used to crash the
+            # whole scan loop (only HTTPError was caught). HTTPError carries a
+            # response; network-level failures do not — status 0 marks "the
+            # request never produced an HTTP response".
+            self.info_status = (
+                exc.response.status_code if exc.response is not None else 0
+            )
             return None
 
     def top_holders(self, network: str, token_address: str, limit: int = 10) -> Optional[dict]:
@@ -167,8 +173,12 @@ class CoinGeckoClient:
             ).get("data", {})
             self.holders_status = 200
             return data
-        except requests.HTTPError as exc:
-            self.holders_status = exc.response.status_code if exc.response is not None else None
+        except requests.RequestException as exc:
+            # See token_info: catch network-level failures too, never let a
+            # timeout kill the scan. status 0 = no HTTP response at all.
+            self.holders_status = (
+                exc.response.status_code if exc.response is not None else 0
+            )
             return None
 
     def pool_trades(self, network: str, pool_address: str, limit: int = 20) -> Optional[list]:
@@ -180,7 +190,7 @@ class CoinGeckoClient:
                 params={"limit": limit},
                 note="recent trades sample",
             ).get("data", [])
-        except requests.HTTPError:
+        except requests.RequestException:
             return None
 
 
