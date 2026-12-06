@@ -45,7 +45,13 @@ Optional Telegram delivery: set `TG_BOT_TOKEN` and `TG_CHAT_ID` and add
 Example run (2026-12-03 02:37 UTC): 14 newest Solana pools screened in 10.6
 seconds with 31 API calls → 2 watchlist pools, 12 dropped with exact reasons.
 See [`reports/brief-2026-12-03-0237.md`](reports/brief-2026-12-03-0237.md) for
-the real generated brief.
+the real generated brief. The saved briefs in `reports/` are **historical
+snapshots of the 2026-12-03 build** (kept on purpose, not deleted): the
+classification logic has been hardened since — e.g. pools with unevaluable
+fail-level gates now land in INCOMPLETE instead of the watchlist, missing
+h1/h24 stats are data gaps rather than fake verdicts, and triggered
+info-level warnings are rendered as WARN. Do not compare them 1:1 with
+current output.
 
 ## Screenshots — from the real run of 2026-12-03
 
@@ -96,14 +102,16 @@ transactions in 1h, two-sided trading over 24h, FDV-to-liquidity sanity.
 **Classification is three-way, not two-way.** A pool reaches the watchlist
 only when *every* fail-level gate had data and passed. If a fail-level gate
 could not be evaluated (e.g. CoinGecko returns `fdv_usd: null` for a
-brand-new token, or liquidity is unreported), the pool goes to a separate
-**INCOMPLETE** section of the brief: it failed nothing, but it is *not*
-presented as verified. Only pools with a complete set of passing gates count
-as cleared.
+brand-new token, liquidity is unreported, or the API returned no h1/h24
+transaction stats at all), the pool goes to a separate **INCOMPLETE** section
+of the brief: it failed nothing, but it is *not* presented as verified. Only
+pools with a complete set of passing gates count as cleared.
 
 Info-level notes (never reject, only annotate): buy/sell balance, 24h
 turnover (wash-trading hint), top-10 holder share, social links, CoinGecko
-coin mapping.
+coin mapping. Info notes that actually trigger (e.g. abnormal buy/sell ratio)
+are rendered as **WARN** in the brief — a warning the engine found is never
+hidden from the reader.
 
 Edit `solscout/ruleset.yml` to fit your own risk appetite — the brief prints
 the ruleset actually used, so reports are never ambiguous about thresholds.
@@ -116,12 +124,16 @@ the ruleset actually used, so reports are never ambiguous about thresholds.
   its output.
 - Very new tokens may have unverified FDV (`null`) and not-yet-indexed holders;
   SolScout reports these as `n/a` and classifies the pool as INCOMPLETE rather
-  than guessing or letting it pass unverified.
+  than guessing or letting it pass unverified. The same unknown-vs-zero rule
+  applies to transaction stats: "API returned nothing" is never rendered as
+  "0 buys / 0 sells".
 - Transient API failures (HTTP 429/5xx) are retried with backoff (2 retries,
   logged as `retry-N` in the appendix). If an auxiliary endpoint still fails,
-  the check says "unavailable (HTTP <status>)" — a rate-limited call is never
-  dressed up as "data not indexed yet". Discovery (`megafilter`) failures
-  abort the run loudly instead of producing an empty brief.
+  the check says "unavailable (HTTP <status>)"; a timeout / connection error
+  (no HTTP response at all) degrades the auxiliary endpoint to "unavailable
+  (network error)" instead of crashing the scan loop — the run keeps its
+  result and marks the gap. Discovery (`megafilter`) failures abort the run
+  loudly instead of producing an empty brief.
 
 ## Roadmap
 
@@ -141,9 +153,11 @@ nothing more — INCOMPLETE pools did not even get that far.
 python -m unittest discover -s tests -v
 ```
 
-The suite is fully offline: it exercises the rule engine on synthetic pools
-(including the `included`-map shapes), the three-way classification, retry
-behavior on mocked 429/5xx responses, and audit-trail filename uniqueness.
+The suite is fully offline (27 tests): it exercises the rule engine on
+synthetic pools (including the `included`-map shapes), the three-way
+classification, the unknown-vs-zero distinction for h1/h24 stats, retry
+behavior on mocked 429/5xx responses, network-level degradation of auxiliary
+endpoints, WARN rendering in the brief, and audit-trail filename uniqueness.
 
 ## License
 
