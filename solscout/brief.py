@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
+from .checks import included_attrs
 from .scout import RunResult, ScreenedPool
 
 
@@ -28,12 +29,18 @@ def _usd(v) -> str:
 
 def _pool_meta(s: ScreenedPool) -> str:
     a = s.pool.get("attributes", {})
-    base_sym = (s.included.get(
-        s.pool.get("relationships", {}).get("base_token", {}).get("data", {}).get("id", ""), {}
-    ).get("symbol")) or s.label.split(" / ")[0]
-    dex = s.included.get(
-        s.pool.get("relationships", {}).get("dex", {}).get("data", {}).get("id", ""), {}
-    ).get("name", "unknown dex")
+    rel = s.pool.get("relationships", {})
+    base_sym = (
+        included_attrs(s.included, rel.get("base_token", {}).get("data", {}).get("id", "")).get(
+            "symbol"
+        )
+        or s.label.split(" / ")[0]
+    )
+    dex = (
+        included_attrs(s.included, rel.get("dex", {}).get("data", {}).get("id", "")).get(
+            "name", "unknown dex"
+        )
+    )
     return base_sym, dex, a
 
 
@@ -42,6 +49,7 @@ def render_brief(result: RunResult) -> str:
     rules = result.rules
     n_screen = len(result.screened)
     n_watch = len(result.watchlist)
+    n_incomplete = len(result.incomplete)
     n_drop = len(result.dropped)
 
     out.append("# SolScout daily brief — Solana new pools")
@@ -50,7 +58,8 @@ def render_brief(result: RunResult) -> str:
         f"*Run {result.started_at} → {result.finished_at}. "
         f"Screened **{n_screen}** of the newest Solana DEX pools (age ≤ {rules['max_pool_age_hours']}h) "
         f"against a transparent {len(rules)}-parameter ruleset. "
-        f"**{n_watch}** reached the watchlist, **{n_drop}** were dropped. "
+        f"**{n_watch}** cleared every gate with full data, **{n_incomplete}** are INCOMPLETE "
+        f"(no gate failed, but some gate data was missing), **{n_drop}** were dropped. "
         f"Every figure below links to its CoinGecko endpoint (appendix).*"
     )
     out.append("")
@@ -94,6 +103,30 @@ def render_brief(result: RunResult) -> str:
             if c.passed is None:
                 out.append(f"- `{c.name}`: n/a — {c.value} · _{c.evidence}_")
         out.append("")
+
+    # --- incomplete -----------------------------------------------------------
+    out.append("## Incomplete — no gate failed, but gate data was missing")
+    out.append("")
+    if not result.incomplete:
+        out.append("_Every screened pool had full data for all fail-level gates._")
+        out.append("")
+    else:
+        out.append(
+            "_These pools failed nothing, but at least one fail-level gate could not be "
+            "evaluated (the API returned no value). They are NOT verified — treat as "
+            "unknown, not as pass._"
+        )
+        out.append("")
+        for rank, s in enumerate(result.incomplete, 1):
+            base_sym, dex, a = _pool_meta(s)
+            out.append(
+                f"### {rank}. {s.label} — {dex}, liquidity {_usd(s.liquidity)} — INCOMPLETE"
+            )
+            out.append("")
+            out.append(f"Pool address: `{a.get('address')}` · [GeckoTerminal]({s.gecko_link})")
+            out.append("")
+            out.append("Missing gate data: " + ", ".join(f"`{g}`" for g in s.gaps))
+            out.append("")
 
     # --- dropped --------------------------------------------------------------
     out.append("## Dropped by the ruleset — and exactly why")

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 
-from .checks import FAIL, evaluate_pool
+from .checks import FAIL, data_gaps, evaluate_pool
 from .cg import CoinGeckoClient
 
 
@@ -52,6 +52,13 @@ class ScreenedPool:
     hard_fails: list
     notes: list
     extras: dict = field(default_factory=dict)
+    # Names of fail-level gates that could not be evaluated because the API
+    # had no data for them (passed=None). Empty = the pool is fully verified.
+    gaps: list = field(default_factory=list)
+
+    @property
+    def incomplete(self) -> bool:
+        return bool(self.gaps)
 
     @property
     def liquidity(self) -> float:
@@ -92,8 +99,12 @@ class RunResult:
     rules: dict
     screened: list
     watchlist: list
+    incomplete: list
     dropped: list
     api_calls: int
+    # Rendered call-log lines (appendix). cli._do_run fills this from
+    # client.log; default empty so tests can build RunResult directly.
+    api_call_lines: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -101,6 +112,7 @@ class RunResult:
             "finished_at": self.finished_at,
             "screened_count": len(self.screened),
             "watchlist": [p.as_dict() for p in self.watchlist],
+            "incomplete": [p.as_dict() for p in self.incomplete],
             "dropped": [p.as_dict() for p in self.dropped],
             "api_calls": self.api_calls,
         }
@@ -136,17 +148,27 @@ def run_scan(client: CoinGeckoClient, rules: dict, pages: int = 3, top: int = 14
         token_info = client.token_info(network, token_addr) or {}
         holders = client.top_holders(network, token_addr)
 
-        extras = {"token_info": token_info, "holders": holders}
+        extras = {
+            "token_info": token_info,
+            "holders": holders,
+            "info_status": client.info_status,
+            "holders_status": client.holders_status,
+        }
         checks = evaluate_pool(p, included_map, rules, extras)
         hard_fails = [c for c in checks if c.level == FAIL and c.passed is False]
         notes = [c for c in checks if not (c.level == FAIL and c.passed is False)]
-        screened.append(ScreenedPool(p, included_map, checks, hard_fails, notes, extras))
+        screened.append(
+            ScreenedPool(p, included_map, checks, hard_fails, notes, extras, data_gaps(checks))
+        )
 
-    # 3. Classify: watchlist = zero hard fails; dropped = at least one.
-    watchlist = [s for s in screened if not s.hard_fails]
-    watchlist.sort(key=lambda s: s.liquidity, reverse=True)
+    # 3. Classify: a pool is only "verified" when every fail-level gate had
+    # data and passed. Missing gate data (n/a) puts it in INCOMPLETE — it must
+    # not be presented as having cleared all gates.
+    watchlist = [s for s in screened if not s.hard_fails and not s.gaps]
+    incomplete = [s for s in screened if not s.hard_fails and s.gaps]
     dropped = [s for s in screened if s.hard_fails]
-    dropped.sort(key=lambda s: s.liquidity, reverse=True)
+    for group in (watchlist, incomplete, dropped):
+        group.sort(key=lambda s: s.liquidity, reverse=True)
 
     finished = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
     return RunResult(
@@ -155,15 +177,21 @@ def run_scan(client: CoinGeckoClient, rules: dict, pages: int = 3, top: int = 14
         rules=rules,
         screened=screened,
         watchlist=watchlist,
+        incomplete=incomplete,
         dropped=dropped,
         api_calls=len(client.log),
     )
 
 
 def save_run(result: RunResult, out_dir: str, call_log: list) -> str:
-    """Persist the run as JSON (audit trail) next to the brief."""
+    """Persist the run as JSON (audit trail) next to the brief.
+
+    The filename carries seconds, so two runs started within the same minute
+    can never overwrite each other's audit trail (briefs already used
+    second-resolution stamps).
+    """
     os.makedirs(out_dir, exist_ok=True)
-    day = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+    day = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     path = os.path.join(out_dir, f"scout_run_{day}.json")
     payload = result.as_dict()
     payload["api_calls"] = len(call_log)

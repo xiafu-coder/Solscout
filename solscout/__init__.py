@@ -6,4 +6,4 @@ publishes a daily brief in which every figure is traceable to the exact
 CoinGecko API call that produced it.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

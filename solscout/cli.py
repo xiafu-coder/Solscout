@@ -31,7 +31,10 @@ def _do_run(args) -> int:
         fh.write(render_brief(result))
     json_path = save_run(result, out_dir, client.log)
 
-    print(f"Screened: {len(result.screened)}  watchlist: {len(result.watchlist)}  dropped: {len(result.dropped)}")
+    print(
+        f"Screened: {len(result.screened)}  watchlist: {len(result.watchlist)}  "
+        f"incomplete: {len(result.incomplete)}  dropped: {len(result.dropped)}"
+    )
     print(f"API calls: {len(client.log)}")
     print(f"Brief: {brief_path}")
     print(f"Audit JSON: {json_path}")

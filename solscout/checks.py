@@ -13,6 +13,23 @@ FAIL = "fail"
 INFO = "info"
 
 
+def included_attrs(included: dict, resource_id: str) -> dict:
+    """Normalize a value from the megafilter `included` map.
+
+    cg.CoinGeckoClient.megafilter_new_pools builds the map as
+    {resource_id: attributes_dict}. Callers used to assume the map still held
+    full JSON-API resources ({resource_id: {"attributes": ...}}) and read
+    `.get("attributes")` off it, which silently returned {} — the quote-token
+    check then fell back to parsing the pool name and the "CoinGecko coin
+    mapped" note always said "not mapped yet". This helper accepts both
+    shapes so the mapping cannot regress again.
+    """
+    value = included.get(resource_id) or {}
+    if isinstance(value, dict) and isinstance(value.get("attributes"), dict):
+        return value["attributes"]
+    return value
+
+
 @dataclass
 class Check:
     name: str
@@ -72,11 +89,13 @@ def evaluate_pool(
 
     base_id = rel.get("base_token", {}).get("data", {}).get("id", "")
     quote_id = rel.get("quote_token", {}).get("data", {}).get("id", "")
-    base_tok = included.get(base_id, {})
-    quote_tok = included.get(quote_id, {})
-    dex = included.get(rel.get("dex", {}).get("data", {}).get("id", ""), {})
+    base_tok = included_attrs(included, base_id)
+    quote_tok = included_attrs(included, quote_id)
+    dex = included_attrs(included, rel.get("dex", {}).get("data", {}).get("id", ""))
     token_info = extras.get("token_info") or {}
     holders = extras.get("holders")
+    info_status = extras.get("info_status")
+    holders_status = extras.get("holders_status")
 
     # --- rule: pool age ---------------------------------------------------
     age = pool_age_hours(pool)
@@ -105,7 +124,7 @@ def evaluate_pool(
     )
 
     # --- rule: legit quote token ------------------------------------------
-    quote_sym = quote_tok.get("attributes", {}).get("symbol") or ""
+    quote_sym = quote_tok.get("symbol") or ""
     name = a.get("name", "")
     if not quote_sym and " / " in name:
         quote_sym = name.split(" / ")[-1].split(" ")[0]
@@ -169,12 +188,15 @@ def evaluate_pool(
     )
 
     # --- rule: FDV / liquidity sanity --------------------------------------
+    # Fail-level gate (per README). When CoinGecko has no FDV for a brand-new
+    # token the gate cannot be evaluated: passed=None, which classifies the
+    # pool as INCOMPLETE instead of letting it pass unverified.
     fdv = num(a.get("fdv_usd"))
     if fdv is None:
         checks.append(
             Check(
                 "FDV sanity",
-                INFO,
+                FAIL,
                 None,
                 "FDV not verified",
                 f"fdv/liquidity <= {rules['max_fdv_to_liquidity_ratio']}",
@@ -182,7 +204,9 @@ def evaluate_pool(
             )
         )
     elif liq in (None, 0):
-        checks.append(Check("FDV sanity", INFO, None, "no liquidity data", "—", "megafilter"))
+        checks.append(
+            Check("FDV sanity", FAIL, None, "no liquidity data", "—", "megafilter")
+        )
     else:
         ratio = fdv / liq
         checks.append(
@@ -245,12 +269,17 @@ def evaluate_pool(
             )
         )
     else:
+        # Tell "the API has not indexed this token yet" apart from "the API
+        # call itself failed (rate limit / server error)".
+        gap_note = "holder data not indexed yet"
+        if holders_status is not None and holders_status != 200:
+            gap_note = f"holder data unavailable (HTTP {holders_status})"
         checks.append(
             Check(
                 "top-10 holders share",
                 INFO,
                 None,
-                "holder data not indexed yet",
+                gap_note,
                 f"<= {rules['max_top10_holders_pct']}%",
                 "/onchain/.../tokens/{addr}/top_holders",
             )
@@ -261,19 +290,24 @@ def evaluate_pool(
     socials = any(
         [token_info.get("twitter_handle"), token_info.get("discord_url"), websites]
     )
+    social_value = (
+        f"{len(websites)} site(s), twitter={'yes' if token_info.get('twitter_handle') else 'no'}"
+    )
+    if not token_info and info_status is not None and info_status != 200:
+        social_value = f"token info unavailable (HTTP {info_status})"
     checks.append(
         Check(
             "social links",
             INFO,
             None if not token_info else bool(socials),
-            f"{len(websites)} site(s), twitter={'yes' if token_info.get('twitter_handle') else 'no'}",
+            social_value,
             "presence is a positive signal, not a gate",
             "/onchain/.../tokens/{addr}/info",
         )
     )
 
     # --- info: token identity ------------------------------------------------
-    coin_id = base_tok.get("attributes", {}).get("coingecko_coin_id")
+    coin_id = base_tok.get("coingecko_coin_id")
     checks.append(
         Check(
             "CoinGecko coin mapped",
@@ -286,3 +320,12 @@ def evaluate_pool(
     )
 
     return checks
+
+
+def data_gaps(checks: list) -> list:
+    """Names of fail-level gates that could NOT be evaluated (passed=None).
+
+    A pool with any entry here is reported as INCOMPLETE: it never fails a
+    gate, but it also must not be presented as fully verified.
+    """
+    return [c.name for c in checks if c.level == FAIL and c.passed is None]

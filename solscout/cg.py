@@ -15,6 +15,10 @@ import requests
 
 BASE_URL = os.environ.get("CG_BASE_URL", "https://pro-api.coingecko.com/api/v3")
 
+# HTTP statuses that are transient (rate limit / server trouble) and are worth
+# a retry instead of failing the run or silently reporting "data unavailable".
+RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
+
 
 @dataclass
 class CallRecord:
@@ -42,6 +46,10 @@ class CoinGeckoClient:
     timeout: int = 30
     session: requests.Session = field(default_factory=requests.Session, repr=False)
     log: list = field(default_factory=list, repr=False)
+    # last HTTP status seen per auxiliary endpoint kind ("info" / "holders"),
+    # so callers can tell "API error" apart from "data not indexed yet".
+    info_status: Optional[int] = None
+    holders_status: Optional[int] = None
 
     @classmethod
     def from_env(cls) -> "CoinGeckoClient":
@@ -52,26 +60,47 @@ class CoinGeckoClient:
             )
         return cls(api_key=key)
 
-    def get(self, path: str, params: Optional[dict] = None, note: str = "") -> Any:
+    def get(
+        self,
+        path: str,
+        params: Optional[dict] = None,
+        note: str = "",
+        retries: int = 2,
+    ) -> Any:
+        """GET with the call log always appended, and retry on 429/5xx.
+
+        Every attempt is logged (note gets a "retry-N" suffix), so the brief's
+        grounding appendix shows if data came from a retried request. After the
+        final attempt raise_for_status() propagates the error to the caller —
+        429/5xx are never swallowed as if the data did not exist.
+        """
         url = f"{self.base_url}{path}"
-        t0 = time.monotonic()
-        resp = self.session.get(
-            url,
-            params=params or {},
-            headers={"x-cg-pro-api-key": self.api_key, "accept": "application/json"},
-            timeout=self.timeout,
-        )
-        elapsed = int((time.monotonic() - t0) * 1000)
-        self.log.append(
-            CallRecord(
-                path=path,
-                params=dict(params or {}),
-                status=resp.status_code,
-                elapsed_ms=elapsed,
-                fetched_at=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
-                note=note,
+        attempt = 0
+        while True:
+            t0 = time.monotonic()
+            resp = self.session.get(
+                url,
+                params=params or {},
+                headers={"x-cg-pro-api-key": self.api_key, "accept": "application/json"},
+                timeout=self.timeout,
             )
-        )
+            elapsed = int((time.monotonic() - t0) * 1000)
+            full_note = note if not attempt else f"{note} (retry-{attempt})"
+            self.log.append(
+                CallRecord(
+                    path=path,
+                    params=dict(params or {}),
+                    status=resp.status_code,
+                    elapsed_ms=elapsed,
+                    fetched_at=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+                    note=full_note,
+                )
+            )
+            if resp.status_code in RETRYABLE_STATUSES and attempt < retries:
+                attempt += 1
+                time.sleep(2 ** attempt)  # 2s, then 4s
+                continue
+            break
         resp.raise_for_status()
         return resp.json()
 
@@ -111,25 +140,40 @@ class CoinGeckoClient:
         return pools, included_map
 
     def token_info(self, network: str, token_address: str) -> Optional[dict]:
+        """Token profile & socials. Returns None when the endpoint fails, but
+        records the HTTP status in self.info_status so the caller can report
+        "API unavailable (HTTP 429)" instead of "not indexed yet"."""
+        self.info_status = None
         try:
-            return self.get(
+            data = self.get(
                 f"/onchain/networks/{network}/tokens/{token_address}/info",
                 note="token profile & socials",
             ).get("data", {})
-        except requests.HTTPError:
+            self.info_status = 200
+            return data
+        except requests.HTTPError as exc:
+            self.info_status = exc.response.status_code if exc.response is not None else None
             return None
 
     def top_holders(self, network: str, token_address: str, limit: int = 10) -> Optional[dict]:
+        """Holder concentration. None on failure, with the HTTP status kept in
+        self.holders_status (see token_info)."""
+        self.holders_status = None
         try:
-            return self.get(
+            data = self.get(
                 f"/onchain/networks/{network}/tokens/{token_address}/top_holders",
                 params={"limit": limit},
                 note="holder concentration",
             ).get("data", {})
-        except requests.HTTPError:
+            self.holders_status = 200
+            return data
+        except requests.HTTPError as exc:
+            self.holders_status = exc.response.status_code if exc.response is not None else None
             return None
 
     def pool_trades(self, network: str, pool_address: str, limit: int = 20) -> Optional[list]:
+        """Recent trades sample. ROADMAP ONLY: not called by the default scan
+        (kept for the planned --deep mode; see README roadmap)."""
         try:
             return self.get(
                 f"/onchain/networks/{network}/pools/{pool_address}/trades",
