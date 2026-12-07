@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from .checks import included_attrs
+from .checks import FAIL_GATE_NAMES, included_attrs
 from .scout import RunResult, ScreenedPool
 
 
@@ -51,16 +51,40 @@ def render_brief(result: RunResult) -> str:
     n_watch = len(result.watchlist)
     n_incomplete = len(result.incomplete)
     n_drop = len(result.dropped)
+    # Info-level thresholds (never reject): the warn_* knobs + holder share.
+    n_info_thresholds = len([k for k in rules if k.startswith("warn_")]) + (
+        1 if "max_top10_holders_pct" in rules else 0
+    )
 
     out.append("# SolScout daily brief — Solana new pools")
     out.append("")
     out.append(
-        f"*Run {result.started_at} → {result.finished_at}. "
-        f"Screened **{n_screen}** of the newest Solana DEX pools (age ≤ {rules['max_pool_age_hours']}h) "
-        f"against a transparent {len(rules)}-parameter ruleset. "
-        f"**{n_watch}** cleared every gate with full data, **{n_incomplete}** are INCOMPLETE "
-        f"(no gate failed, but some gate data was missing), **{n_drop}** were dropped. "
-        f"Every figure below links to its CoinGecko endpoint (appendix).*"
+        f"*Run {result.started_at} → {result.finished_at}"
+        + (f" · `{result.run_id}`" if getattr(result, "run_id", "") else "")
+        + ".*"
+    )
+    out.append("")
+    out.append(
+        f"**Discovery scope (bounded, disclosed):** megafilter — Solana pools ≤ "
+        f"{rules['max_pool_age_hours']}h old, newest first, "
+        f"{result.pages_fetched}/{result.pages_requested} page(s) fetched → "
+        f"**{result.raw_pools}** raw pools → **{result.unique_pools}** unique after dedupe → "
+        f"**{result.deep_screened}** deep-screened by liquidity (cutoff {_usd(result.cutoff_liquidity)}); "
+        f"**{result.not_screened}** unique pools were NOT deep-screened this run. "
+        f"Pools below the fetched page depth were never seen."
+    )
+    out.append("")
+    out.append(
+        f"**Ruleset:** {len(FAIL_GATE_NAMES)} fail-level gates (each needs data AND must pass; "
+        f"names: {', '.join(FAIL_GATE_NAMES)}) + {n_info_thresholds} info-level thresholds "
+        f"+ 2 informational notes that can never reject a pool. Full YAML below."
+    )
+    out.append("")
+    out.append(
+        f"**Result:** {n_screen} deep-screened — **{n_watch}** WATCHLIST (cleared every gate with "
+        f"full data), **{n_incomplete}** INCOMPLETE (no gate failed, but some gate data was "
+        f"missing), **{n_drop}** DROPPED. "
+        f"Every figure below links to its CoinGecko endpoint (appendix)."
     )
     out.append("")
     out.append("_Not financial advice. Automated screening output._")
@@ -168,6 +192,34 @@ def render_brief(result: RunResult) -> str:
             f"{', '.join(c.name for c in s.hard_fails)} | {reasons} |"
         )
     out.append("")
+
+    # --- lifecycle -----------------------------------------------------------
+    out.append("## Pool lifecycle — observed changes across runs")
+    out.append("")
+    out.append(
+        "*The watch loop re-observes pools it has seen before (state: "
+        "`reports/lifecycle.json`, a runtime file, gitignored). A signal means two scan "
+        "snapshots of the same pool differed — an observed change, NOT a prediction, "
+        "NOT trading advice. Checkpoints: 1h / 6h / 24h after first observation; each "
+        "fires at most once per pool. Signals: liquidity drop, volume spike, trader "
+        "activity collapse, sell-side imbalance, not-seen, aged-out.*"
+    )
+    out.append("")
+    sigs = getattr(result, "lifecycle_signals", []) or []
+    if sigs:
+        for s in sigs:
+            cp = f" at the {s['checkpoint']} checkpoint" if s.get("checkpoint") else " (latest scan)"
+            out.append(
+                f"- `{s['kind']}`{cp} — **{s['label']}**: {s['detail']} · "
+                f"first seen {s['first_seen_at']}, last seen {s['last_seen_at']}"
+            )
+        out.append("")
+    else:
+        out.append(
+            "_No lifecycle signals this run. Signals require a pool to be re-observed "
+            "after a checkpoint (1h / 6h / 24h) has passed since its first observation._"
+        )
+        out.append("")
 
     # --- ruleset ---------------------------------------------------------------
     out.append("## Ruleset used (transparent, editable in `solscout/ruleset.yml`)")
