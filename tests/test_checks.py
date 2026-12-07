@@ -57,9 +57,20 @@ def make_pool(
     buys24=90,
     sells24=70,
     name="FOO / USDC",
-    created_at="2026-12-06T00:00:00Z",
+    created_at=None,
 ):
-    """A pool that passes every gate by default; kwargs punch holes in it."""
+    """A pool that passes every gate by default; kwargs punch holes in it.
+
+    created_at defaults to `now - age_hours` so the pool-age gate can never
+    time-bomb the suite: a hardcoded date would silently start failing the
+    24h gate as the calendar moves past it (that is exactly what happened
+    to the original hardcoded 2026-12-06 default on 2026-12-07).
+    """
+    if created_at is None:
+        from datetime import datetime, timedelta, timezone
+
+        dt = datetime.now(timezone.utc) - timedelta(hours=age_hours)
+        created_at = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     attrs = {
         "name": name,
         "address": "PoolAddr1111111111111111111111111111111",

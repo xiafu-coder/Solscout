@@ -3,4 +3,5 @@ __pycache__/
 *.pyc
 .DS_Store
 reports/scout_run_*.json
+reports/lifecycle.json
 .venv/
