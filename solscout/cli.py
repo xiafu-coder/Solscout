@@ -52,9 +52,10 @@ def _do_run(args) -> int:
     print(f"Brief: {brief_path}")
     print(f"Audit JSON: {json_path}")
     if args.telegram:
+        from .brief import phone_tail  # optional-path import
         from .telegram import send_brief  # optional
 
-        send_brief(render_brief(result))
+        send_brief(render_brief(result), tail=phone_tail(result))
         print("Telegram: sent")
     return 0
 

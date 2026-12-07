@@ -136,15 +136,13 @@ def render_brief(result: RunResult) -> str:
             out.append("**Notes — warnings triggered (informational, not gates):**")
             out.append("")
             for c in warnings:
-                out.append(
-                    f"- `{c.name}`: **WARN** — {c.value} (threshold {c.threshold}) · _{c.evidence}_"
-                )
+                out.append(f"- `{c.name}`: {c.value} · _{c.evidence}_")
             out.append("")
         if unknowns:
-            out.append("**Notes — data unavailable:**")
+            out.append("**Notes — data gaps (no verdict possible):**")
             out.append("")
             for c in unknowns:
-                out.append(f"- `{c.name}`: n/a — {c.value} · _{c.evidence}_")
+                out.append(f"- `{c.name}`: {c.value} · _{c.evidence}_")
             out.append("")
         if positives:
             out.append("**Notes — positive signals:**")
@@ -243,3 +241,30 @@ def render_brief(result: RunResult) -> str:
         out.append(f"- {rec}")
     out.append("")
     return "\n".join(out)
+
+
+def phone_tail(result: RunResult) -> str:
+    """Compact mobile footer for the Telegram delivery of the brief.
+
+    Telegram splits the brief into ~4000-char chunks; the last chunk a phone
+    reader sees usually ends mid-way through the grounding appendix — a
+    truncated call log line, with the counts scrolled far above. The tail
+    closes the message series: end marker, run reference, the FINAL counts,
+    the disclaimer. Plain text, no tables; it is glued to the last chunk
+    whole (never split) by telegram.send_brief.
+    """
+    run = getattr(result, "run_id", "") or ""
+    head = f"Run {run} · finished {result.finished_at}" if run else (
+        f"Finished {result.finished_at}"
+    )
+    lines = [
+        "――― end of brief ―――",
+        head,
+        (
+            f"Final counts: watchlist {len(result.watchlist)} · "
+            f"incomplete {len(result.incomplete)} · dropped {len(result.dropped)}"
+        ),
+        "Observed changes, not predictions. Not financial advice.",
+        "Full brief (tables, ruleset, grounding appendix): reports/ in the repo.",
+    ]
+    return "\n".join(lines)

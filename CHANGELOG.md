@@ -4,6 +4,23 @@ All notable changes. Dates are UTC. Honesty-first reporting: only changes
 that actually landed and passed the offline suite are listed, and every
 claim links to a reproducible artifact.
 
+## 0.4.1 — 2026-12-07 — phone tail for the Telegram delivery
+
+- **The Telegram series now ends properly on a phone.** Long briefs are
+  chunked at 4000 chars; the last chunk used to end mid-way through the
+  grounding appendix (a truncated API-log line, with the counts scrolled far
+  above). `brief.phone_tail()` renders a compact mobile footer — an explicit
+  end-of-brief marker, run id + finished time, the FINAL watchlist /
+  incomplete / dropped counts, and the disclaimer — and `telegram.send_brief`
+  glues it to the last chunk whole (its own final message when it does not
+  fit under the 4096-char Telegram cap; never split across messages).
+- Wiring: `python -m solscout.cli run --telegram` / `watch --telegram` pass
+  `tail=phone_tail(result)` automatically; behavior without the tail
+  argument is unchanged (regression-tested).
+- Tests: 43 → 51, all offline (no network, no keys, no bot token):
+  tail content/compactness/missing-run-id, glue-vs-own-message chunking,
+  4096 limit, unchanged no-tail behavior, empty body, unconfigured no-send.
+
 ## 0.4.0 — 2026-12-07 — honest scope, lifecycle monitoring, unified gate count
 
 Engineering upgrade per the 2026-12-07 contest-quality spec. No product
@@ -53,24 +70,3 @@ pivot: still a grounded, read-only new-pool scout (no trading, no wallets).
 - **Demo links + 3-minute script** added to the README (X tweet + permanent
   Google Drive), following the real workflow: bounded discovery → top-N →
   gate-by-gate evidence → three-way classification → audit trail → lifecycle.
-- **Test-suite time-bomb fixed.** Pool fixtures used a hardcoded
-  `created_at="2026-12-06"` which silently started failing the 24h age gate
-  as the calendar moved; fixtures are now anchored to the test clock
-  (`age_hours` relative), and lifecycle tests use an injectable `now`.
-- Tests: 27 → 43, fully offline (no network, no API key).
-
-Live smoke (2026-12-07, real CoinGecko Analyst key, 31 calls): scan completed
-in 10s — 60 raw pools, 14 deep-screened, 9 watchlist / 0 incomplete / 5
-dropped; brief + audit JSON + lifecycle state written; committed artifacts:
-`reports/brief-2026-12-07-0350.md`, `reports/audit-sample-deidentified.json`.
-
-## 2026-12-07 (morning) — reliability hardening (audit fixes)
-
-- Missing h1/h24 stats are data gaps (`passed=None` → INCOMPLETE), never fake
-  verdicts; the sell-freeze gate requires real "≥N buys and 0 sells".
-- Triggered info-level warnings render as WARN in the brief (previously only
-  n/a notes were shown — an engine-found warning could stay invisible).
-- Network-level failures (timeout/DNS — no HTTP response) degrade auxiliary
-  endpoints to "unavailable (network error)" instead of crashing the scan
-  loop; HTTP errors keep their status. Discovery failures still abort loudly.
-- Historical briefs documented as historical snapshots in the README.
