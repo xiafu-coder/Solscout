@@ -50,6 +50,10 @@ class CoinGeckoClient:
     # so callers can tell "API error" apart from "data not indexed yet".
     info_status: Optional[int] = None
     holders_status: Optional[int] = None
+    # Pages actually read by the last megafilter discovery (may stop early when
+    # a page returns < 20 items). Reported by run_scan so the brief can
+    # disclose the bounded discovery scope honestly.
+    pages_fetched_last: int = 0
 
     @classmethod
     def from_env(cls) -> "CoinGeckoClient":
@@ -119,6 +123,7 @@ class CoinGeckoClient:
         """
         pools: list = []
         included_map: dict = {}
+        pages_fetched = 0
         for page in range(1, pages + 1):
             data = self.get(
                 "/onchain/pools/megafilter",
@@ -133,10 +138,14 @@ class CoinGeckoClient:
             )
             batch = data.get("data", [])
             pools.extend(batch)
+            pages_fetched = page
             for item in data.get("included", []) or []:
                 included_map.setdefault(item.get("id"), item.get("attributes", {}))
             if len(batch) < 20:
                 break
+        # Honest-scope counter: how many pages this discovery actually read
+        # (may stop early when a page returns < 20 items). run_scan reports it.
+        self.pages_fetched_last = pages_fetched
         return pools, included_map
 
     def token_info(self, network: str, token_address: str) -> Optional[dict]:
