@@ -67,7 +67,10 @@ python -m solscout.cli lifecycle            # print pools under observation
 ```
 
 Optional Telegram delivery: set `TG_BOT_TOKEN` and `TG_CHAT_ID` and add
-`--telegram`.
+`--telegram`. Long briefs are delivered in chunks; the last chunk carries a
+compact **phone tail** — an explicit end-of-brief marker, the run reference,
+the final watchlist / incomplete / dropped counts and the disclaimer — so the
+series never ends on a truncated API-log line on a small screen.
 
 Example runs:
 
@@ -257,15 +260,17 @@ signals are observed changes, not predictions.
 python -m unittest discover -s tests -v
 ```
 
-The suite is fully offline (43 tests): it exercises the rule engine on
+The suite is fully offline (51 tests): it exercises the rule engine on
 synthetic pools (including the `included`-map shapes), the three-way
 classification, the unknown-vs-zero distinction for h1/h24 stats, retry
 behavior on mocked 429/5xx responses, network-level degradation of auxiliary
 endpoints, WARN rendering in the brief, audit-trail filename uniqueness, the
-honest discovery counters and gate terminology, and the lifecycle monitor
+honest discovery counters and gate terminology, the lifecycle monitor
 (checkpoint signals, one-shot-per-episode absence reporting, aged-out
-wording, state round-trips). Pool fixtures are anchored to the test clock, so
-the suite cannot time-bomb when the calendar moves.
+wording, state round-trips), and the Telegram phone-tail delivery (chunk
+glue-vs-own-message, 4096-char cap, unchanged no-tail behavior). Pool
+fixtures are anchored to the test clock, so the suite cannot time-bomb when
+the calendar moves.
 
 ## License
 
