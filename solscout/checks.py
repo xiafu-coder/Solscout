@@ -12,6 +12,23 @@ from .cg import num
 FAIL = "fail"
 INFO = "info"
 
+# The fail-level gates this engine always evaluates (one Check each, in this
+# order). Terminology note (B4 of the 2026-12-07 spec): "7 fail-level gates"
+# is the single number every document should use for the rejecting rules;
+# the ruleset ALSO carries 4 info-level thresholds (warn_* + max_top10) and
+# two unconditional informational notes (social links, coin mapping) that
+# can never reject a pool. Historical materials saying "13 gates" or
+# "12 parameters" predate this unification and are labeled as such.
+FAIL_GATE_NAMES = (
+    "pool age",
+    "liquidity",
+    "quote token",
+    "unique traders (1h)",
+    "transactions (1h)",
+    "two-sided trading (24h)",
+    "FDV sanity",
+)
+
 
 def included_attrs(included: dict, resource_id: str) -> dict:
     """Normalize a value from the megafilter `included` map.

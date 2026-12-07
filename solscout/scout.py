@@ -105,27 +105,58 @@ class RunResult:
     # Rendered call-log lines (appendix). cli._do_run fills this from
     # client.log; default empty so tests can build RunResult directly.
     api_call_lines: list = field(default_factory=list)
+    # --- honest discovery-scope counters (B1 of the 2026-12-07 spec) -------
+    # The scan does NOT watch every pool: it fetches a bounded number of
+    # megafilter pages, dedupes, and deep-screens only the most liquid top-N.
+    # These counters make that scope explicit in every report.
+    pages_requested: int = 0
+    pages_fetched: int = 0
+    raw_pools: int = 0
+    unique_pools: int = 0
+    deep_screened: int = 0
+    not_screened: int = 0
+    cutoff_liquidity: Optional[float] = None
+    # Stable per-run identifier (also the lifecycle key for "seen in run X").
+    run_id: str = ""
+    # Filled by cli via lifecycle.observe_and_evaluate (kept out of scout so
+    # tests can build RunResult without the lifecycle state file).
+    lifecycle_signals: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
             "started_at": self.started_at,
             "finished_at": self.finished_at,
+            "run_id": self.run_id,
+            "discovery": {
+                "pages_requested": self.pages_requested,
+                "pages_fetched": self.pages_fetched,
+                "raw_pools": self.raw_pools,
+                "unique_pools": self.unique_pools,
+                "deep_screened": self.deep_screened,
+                "not_screened": self.not_screened,
+                "cutoff_liquidity_usd": self.cutoff_liquidity,
+            },
             "screened_count": len(self.screened),
             "watchlist": [p.as_dict() for p in self.watchlist],
             "incomplete": [p.as_dict() for p in self.incomplete],
             "dropped": [p.as_dict() for p in self.dropped],
+            "lifecycle_signals": self.lifecycle_signals,
             "api_calls": self.api_calls,
         }
 
 
 def run_scan(client: CoinGeckoClient, rules: dict, pages: int = 3, top: int = 14) -> RunResult:
     started = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+    run_id = "run-" + started.replace(":", "").replace(" ", "-").replace("UTC", "")[:15]
     network = rules.get("network", "solana")
 
     # 1. Discovery — newest pools via the Analyst-exclusive megafilter.
+    #    BOUNDED window: `pages` pages x 20 pools, newest first. Pools below
+    #    the fetched page depth are never seen; this is disclosed, not hidden.
     pools, included_map = client.megafilter_new_pools(
         networks=network, max_age_hours=rules["max_pool_age_hours"], pages=pages
     )
+    pages_fetched = int(getattr(client, "pages_fetched_last", 0) or pages)
 
     # Dedupe by pool id, then keep the most liquid `top` pools for deep screening
     # (every pool still gets counted; deep dive costs API calls).
@@ -137,6 +168,8 @@ def run_scan(client: CoinGeckoClient, rules: dict, pages: int = 3, top: int = 14
             unique.append(p)
     unique.sort(key=lambda p: float(p.get("attributes", {}).get("reserve_in_usd") or 0), reverse=True)
     deep = unique[:top]
+    # Liquidity cutoff: the shallowest pool that still got the deep dive.
+    cutoff = float(deep[-1].get("attributes", {}).get("reserve_in_usd") or 0) if deep else None
 
     # 2. Deep screening with per-pool evidence.
     screened: list = []
@@ -180,6 +213,14 @@ def run_scan(client: CoinGeckoClient, rules: dict, pages: int = 3, top: int = 14
         incomplete=incomplete,
         dropped=dropped,
         api_calls=len(client.log),
+        pages_requested=pages,
+        pages_fetched=pages_fetched,
+        raw_pools=len(pools),
+        unique_pools=len(unique),
+        deep_screened=len(deep),
+        not_screened=len(unique) - len(deep),
+        cutoff_liquidity=cutoff,
+        run_id=run_id,
     )
 
 
