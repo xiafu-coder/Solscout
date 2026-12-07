@@ -1,0 +1,447 @@
+{
+  "started_at": "2026-12-07 03:50:00 UTC",
+  "finished_at": "2026-12-07 03:50:10 UTC",
+  "run_id": "run-2026-12-07-0350",
+  "discovery": {
+    "pages_requested": 3,
+    "pages_fetched": 3,
+    "raw_pools": 60,
+    "unique_pools": 60,
+    "deep_screened": 14,
+    "not_screened": 46,
+    "cutoff_liquidity_usd": 3793.2221
+  },
+  "screened_count": 14,
+  "watchlist": [
+    {
+      "id": "solana_BTRXjYmcQWYF4GwRS9teEHTaUXmgU6EKuPt1qRGc7KpS",
+      "name": "ACR / SOL",
+      "liquidity_usd": 92058.9295,
+      "gecko_link": "https://www.geckoterminal.com/solana/pools/BTRXjYmcQWYF4GwRS9teEHTaUXmgU6EKuPt1qRGc7KpS",
+      "hard_fails": [],
+      "notes": [
+        {
+          "name": "pool age",
+          "level": "fail",
+          "passed": true,
+          "value": "0.0h",
+          "threshold": "<= 24h",
+          "evidence": "megafilter pool_created_at"
+        },
+        {
+          "name": "liquidity",
+          "level": "fail",
+          "passed": true,
+          "value": "$92.1k",
+          "threshold": ">= $10.0k",
+          "evidence": "megafilter reserve_in_usd"
+        },
+        {
+          "name": "quote token",
+          "level": "fail",
+          "passed": true,
+          "value": "SOL",
+          "threshold": "one of ['SOL', 'USDC', 'USDT']",
+          "evidence": "megafilter include=quote_token"
+        },
+        {
+          "name": "unique traders (1h)",
+          "level": "fail",
+          "passed": true,
+          "value": "40",
+          "threshold": ">= 10",
+          "evidence": "megafilter transactions.h1.unique_traders"
+        },
+        {
+          "name": "transactions (1h)",
+          "level": "fail",
+          "passed": true,
+          "value": "68",
+          "threshold": ">= 20",
+          "evidence": "megafilter transactions.h1"
+        },
+        {
+          "name": "two-sided trading (24h)",
+          "level": "fail",
+          "passed": true,
+          "value": "52 buys / 16 sells",
+          "threshold": "0 sells only when buys < 20",
+          "evidence": "megafilter transactions.h24"
+        },
+        {
+          "name": "FDV sanity",
+          "level": "fail",
+          "passed": true,
+          "value": "FDV $62.6k = 1x liquidity",
+          "threshold": "<= 120x",
+          "evidence": "megafilter fdv_usd / reserve_in_usd"
+        },
+        {
+          "name": "buy/sell balance (24h)",
+          "level": "info",
+          "passed": true,
+          "value": "buys/sells = 3.25",
+          "threshold": "0.15–10.0 (outside = note)",
+          "evidence": "megafilter transactions.h24"
+        },
+        {
+          "name": "turnover (24h vol / liquidity)",
+          "level": "info",
+          "passed": true,
+          "value": "0.3x",
+          "threshold": "<= 50.0x (above = wash-trade hint)",
+          "evidence": "megafilter volume_usd.h24 / reserve_in_usd"
+        },
+        {
+          "name": "top-10 holders share",
+          "level": "info",
+          "passed": null,
+          "value": "holder data not indexed yet",
+          "threshold": "<= 70.0%",
+          "evidence": "/onchain/.../tokens/{addr}/top_holders"
+        },
+        {
+          "name": "social links",
+          "level": "info",
+          "passed": false,
+          "value": "0 site(s), twitter=no",
+          "threshold": "presence is a positive signal, not a gate",
+          "evidence": "/onchain/.../tokens/{addr}/info"
+        },
+        {
+          "name": "CoinGecko coin mapped",
+          "level": "info",
+          "passed": false,
+          "value": "not mapped yet (very new token)",
+          "threshold": "mapping is a positive signal",
+          "evidence": "megafilter include=base_token"
+        }
+      ],
+      "checks": [
+        {
+          "name": "pool age",
+          "level": "fail",
+          "passed": true,
+          "value": "0.0h",
+          "threshold": "<= 24h",
+          "evidence": "megafilter pool_created_at"
+        },
+        {
+          "name": "liquidity",
+          "level": "fail",
+          "passed": true,
+          "value": "$92.1k",
+          "threshold": ">= $10.0k",
+          "evidence": "megafilter reserve_in_usd"
+        },
+        {
+          "name": "quote token",
+          "level": "fail",
+          "passed": true,
+          "value": "SOL",
+          "threshold": "one of ['SOL', 'USDC', 'USDT']",
+          "evidence": "megafilter include=quote_token"
+        },
+        {
+          "name": "unique traders (1h)",
+          "level": "fail",
+          "passed": true,
+          "value": "40",
+          "threshold": ">= 10",
+          "evidence": "megafilter transactions.h1.unique_traders"
+        },
+        {
+          "name": "transactions (1h)",
+          "level": "fail",
+          "passed": true,
+          "value": "68",
+          "threshold": ">= 20",
+          "evidence": "megafilter transactions.h1"
+        },
+        {
+          "name": "two-sided trading (24h)",
+          "level": "fail",
+          "passed": true,
+          "value": "52 buys / 16 sells",
+          "threshold": "0 sells only when buys < 20",
+          "evidence": "megafilter transactions.h24"
+        },
+        {
+          "name": "FDV sanity",
+          "level": "fail",
+          "passed": true,
+          "value": "FDV $62.6k = 1x liquidity",
+          "threshold": "<= 120x",
+          "evidence": "megafilter fdv_usd / reserve_in_usd"
+        },
+        {
+          "name": "buy/sell balance (24h)",
+          "level": "info",
+          "passed": true,
+          "value": "buys/sells = 3.25",
+          "threshold": "0.15–10.0 (outside = note)",
+          "evidence": "megafilter transactions.h24"
+        },
+        {
+          "name": "turnover (24h vol / liquidity)",
+          "level": "info",
+          "passed": true,
+          "value": "0.3x",
+          "threshold": "<= 50.0x (above = wash-trade hint)",
+          "evidence": "megafilter volume_usd.h24 / reserve_in_usd"
+        },
+        {
+          "name": "top-10 holders share",
+          "level": "info",
+          "passed": null,
+          "value": "holder data not indexed yet",
+          "threshold": "<= 70.0%",
+          "evidence": "/onchain/.../tokens/{addr}/top_holders"
+        },
+        {
+          "name": "social links",
+          "level": "info",
+          "passed": false,
+          "value": "0 site(s), twitter=no",
+          "threshold": "presence is a positive signal, not a gate",
+          "evidence": "/onchain/.../tokens/{addr}/info"
+        },
+        {
+          "name": "CoinGecko coin mapped",
+          "level": "info",
+          "passed": false,
+          "value": "not mapped yet (very new token)",
+          "threshold": "mapping is a positive signal",
+          "evidence": "megafilter include=base_token"
+        }
+      ]
+    }
+  ],
+  "incomplete": [],
+  "dropped": [
+    {
+      "id": "solana_AvEnWyT5nZeiSrtXfLxSGimSh7C8BjfP1eQvPxPvRQjw",
+      "name": "NOAF / SOL",
+      "liquidity_usd": 1293081.5564,
+      "gecko_link": "https://www.geckoterminal.com/solana/pools/AvEnWyT5nZeiSrtXfLxSGimSh7C8BjfP1eQvPxPvRQjw",
+      "hard_fails": [
+        {
+          "name": "unique traders (1h)",
+          "level": "fail",
+          "passed": false,
+          "value": "6",
+          "threshold": ">= 10",
+          "evidence": "megafilter transactions.h1.unique_traders"
+        },
+        {
+          "name": "transactions (1h)",
+          "level": "fail",
+          "passed": false,
+          "value": "7",
+          "threshold": ">= 20",
+          "evidence": "megafilter transactions.h1"
+        },
+        {
+          "name": "FDV sanity",
+          "level": "fail",
+          "passed": false,
+          "value": "FDV $382,709.2k = 296x liquidity",
+          "threshold": "<= 120x",
+          "evidence": "megafilter fdv_usd / reserve_in_usd"
+        }
+      ],
+      "notes": [
+        {
+          "name": "pool age",
+          "level": "fail",
+          "passed": true,
+          "value": "0.0h",
+          "threshold": "<= 24h",
+          "evidence": "megafilter pool_created_at"
+        },
+        {
+          "name": "liquidity",
+          "level": "fail",
+          "passed": true,
+          "value": "$1,293.1k",
+          "threshold": ">= $10.0k",
+          "evidence": "megafilter reserve_in_usd"
+        },
+        {
+          "name": "quote token",
+          "level": "fail",
+          "passed": true,
+          "value": "SOL",
+          "threshold": "one of ['SOL', 'USDC', 'USDT']",
+          "evidence": "megafilter include=quote_token"
+        },
+        {
+          "name": "two-sided trading (24h)",
+          "level": "fail",
+          "passed": true,
+          "value": "7 buys / 0 sells",
+          "threshold": "0 sells only when buys < 20",
+          "evidence": "megafilter transactions.h24"
+        },
+        {
+          "name": "turnover (24h vol / liquidity)",
+          "level": "info",
+          "passed": true,
+          "value": "0.5x",
+          "threshold": "<= 50.0x (above = wash-trade hint)",
+          "evidence": "megafilter volume_usd.h24 / reserve_in_usd"
+        },
+        {
+          "name": "top-10 holders share",
+          "level": "info",
+          "passed": null,
+          "value": "holder data not indexed yet",
+          "threshold": "<= 70.0%",
+          "evidence": "/onchain/.../tokens/{addr}/top_holders"
+        },
+        {
+          "name": "social links",
+          "level": "info",
+          "passed": false,
+          "value": "0 site(s), twitter=no",
+          "threshold": "presence is a positive signal, not a gate",
+          "evidence": "/onchain/.../tokens/{addr}/info"
+        },
+        {
+          "name": "CoinGecko coin mapped",
+          "level": "info",
+          "passed": false,
+          "value": "not mapped yet (very new token)",
+          "threshold": "mapping is a positive signal",
+          "evidence": "megafilter include=base_token"
+        }
+      ],
+      "checks": [
+        {
+          "name": "pool age",
+          "level": "fail",
+          "passed": true,
+          "value": "0.0h",
+          "threshold": "<= 24h",
+          "evidence": "megafilter pool_created_at"
+        },
+        {
+          "name": "liquidity",
+          "level": "fail",
+          "passed": true,
+          "value": "$1,293.1k",
+          "threshold": ">= $10.0k",
+          "evidence": "megafilter reserve_in_usd"
+        },
+        {
+          "name": "quote token",
+          "level": "fail",
+          "passed": true,
+          "value": "SOL",
+          "threshold": "one of ['SOL', 'USDC', 'USDT']",
+          "evidence": "megafilter include=quote_token"
+        },
+        {
+          "name": "unique traders (1h)",
+          "level": "fail",
+          "passed": false,
+          "value": "6",
+          "threshold": ">= 10",
+          "evidence": "megafilter transactions.h1.unique_traders"
+        },
+        {
+          "name": "transactions (1h)",
+          "level": "fail",
+          "passed": false,
+          "value": "7",
+          "threshold": ">= 20",
+          "evidence": "megafilter transactions.h1"
+        },
+        {
+          "name": "two-sided trading (24h)",
+          "level": "fail",
+          "passed": true,
+          "value": "7 buys / 0 sells",
+          "threshold": "0 sells only when buys < 20",
+          "evidence": "megafilter transactions.h24"
+        },
+        {
+          "name": "FDV sanity",
+          "level": "fail",
+          "passed": false,
+          "value": "FDV $382,709.2k = 296x liquidity",
+          "threshold": "<= 120x",
+          "evidence": "megafilter fdv_usd / reserve_in_usd"
+        },
+        {
+          "name": "turnover (24h vol / liquidity)",
+          "level": "info",
+          "passed": true,
+          "value": "0.5x",
+          "threshold": "<= 50.0x (above = wash-trade hint)",
+          "evidence": "megafilter volume_usd.h24 / reserve_in_usd"
+        },
+        {
+          "name": "top-10 holders share",
+          "level": "info",
+          "passed": null,
+          "value": "holder data not indexed yet",
+          "threshold": "<= 70.0%",
+          "evidence": "/onchain/.../tokens/{addr}/top_holders"
+        },
+        {
+          "name": "social links",
+          "level": "info",
+          "passed": false,
+          "value": "0 site(s), twitter=no",
+          "threshold": "presence is a positive signal, not a gate",
+          "evidence": "/onchain/.../tokens/{addr}/info"
+        },
+        {
+          "name": "CoinGecko coin mapped",
+          "level": "info",
+          "passed": false,
+          "value": "not mapped yet (very new token)",
+          "threshold": "mapping is a positive signal",
+          "evidence": "megafilter include=base_token"
+        }
+      ]
+    }
+  ],
+  "lifecycle_signals": [],
+  "api_calls": 31,
+  "call_log": [
+    "`GET /onchain/pools/megafilter?networks=solana&pool_created_hour_max=24&sort=pool_created_at_desc&include=base_token,quote_token,dex,network&page=1` → HTTP 200 (500 ms, 2026-12-07 03:50:01 UTC) — discovery page 1",
+    "`GET /onchain/pools/megafilter?networks=solana&pool_created_hour_max=24&sort=pool_created_at_desc&include=base_token,quote_token,dex,network&page=2` → HTTP 200 (443 ms, 2026-12-07 03:50:01 UTC) — discovery page 2",
+    "`GET /onchain/pools/megafilter?networks=solana&pool_created_hour_max=24&sort=pool_created_at_desc&include=base_token,quote_token,dex,network&page=3` → HTTP 200 (557 ms, 2026-12-07 03:50:02 UTC) — discovery page 3",
+    "`GET /onchain/networks/solana/tokens/gF9dBuFerSNcD4F37EZnXqKouPxejU1pjMzM32Ppump/info` → HTTP 200 (309 ms, 2026-12-07 03:50:02 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/gF9dBuFerSNcD4F37EZnXqKouPxejU1pjMzM32Ppump/top_holders?limit=10` → HTTP 200 (289 ms, 2026-12-07 03:50:03 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/3VGb8Ybwh26k3VHDKUjjGuX1qr4ei9cACrrMUcPypump/info` → HTTP 200 (288 ms, 2026-12-07 03:50:03 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/3VGb8Ybwh26k3VHDKUjjGuX1qr4ei9cACrrMUcPypump/top_holders?limit=10` → HTTP 200 (273 ms, 2026-12-07 03:50:03 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/46sbdtYTHv2zG9XHvznX4Er6q2ozg36AaW97GUmuJGEB/info` → HTTP 200 (334 ms, 2026-12-07 03:50:03 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/46sbdtYTHv2zG9XHvznX4Er6q2ozg36AaW97GUmuJGEB/top_holders?limit=10` → HTTP 200 (283 ms, 2026-12-07 03:50:04 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/if9vpFEwnFUp9QkfG2HNbuVgj2yRUA1vCgA4DVwyqjR/info` → HTTP 200 (295 ms, 2026-12-07 03:50:04 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/if9vpFEwnFUp9QkfG2HNbuVgj2yRUA1vCgA4DVwyqjR/top_holders?limit=10` → HTTP 200 (264 ms, 2026-12-07 03:50:04 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/H9XdJP81nV1N2rD4tr9yXzsSkNFqPvMa3ZjFNj9jM5wc/info` → HTTP 200 (358 ms, 2026-12-07 03:50:05 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/H9XdJP81nV1N2rD4tr9yXzsSkNFqPvMa3ZjFNj9jM5wc/top_holders?limit=10` → HTTP 200 (263 ms, 2026-12-07 03:50:05 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/AnTdUBCkV4NBvokoZodrC1DLELw6xjxpKB2CU3dt8Sic/info` → HTTP 200 (304 ms, 2026-12-07 03:50:05 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/AnTdUBCkV4NBvokoZodrC1DLELw6xjxpKB2CU3dt8Sic/top_holders?limit=10` → HTTP 200 (332 ms, 2026-12-07 03:50:06 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/AMKTsxm64UPXFsa2Pe13ejCUja1SfA4QgvRE7811ZWZn/info` → HTTP 200 (367 ms, 2026-12-07 03:50:06 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/AMKTsxm64UPXFsa2Pe13ejCUja1SfA4QgvRE7811ZWZn/top_holders?limit=10` → HTTP 200 (268 ms, 2026-12-07 03:50:06 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/6eyhmEd5CGdcbnuTqzSrvguMwZ3kCh2FZMhjcb31PnJQ/info` → HTTP 200 (370 ms, 2026-12-07 03:50:07 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/6eyhmEd5CGdcbnuTqzSrvguMwZ3kCh2FZMhjcb31PnJQ/top_holders?limit=10` → HTTP 200 (261 ms, 2026-12-07 03:50:07 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/9McBDFrvrAdYcGE1H2hz14e5xyD88WLeB1Qnx49NoDc3/info` → HTTP 200 (345 ms, 2026-12-07 03:50:07 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/9McBDFrvrAdYcGE1H2hz14e5xyD88WLeB1Qnx49NoDc3/top_holders?limit=10` → HTTP 200 (270 ms, 2026-12-07 03:50:07 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/GntGD2Vcq3xjo8ZdoWYZGJrw4wQkj3M2eXH4BK5DVn4C/info` → HTTP 200 (329 ms, 2026-12-07 03:50:08 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/GntGD2Vcq3xjo8ZdoWYZGJrw4wQkj3M2eXH4BK5DVn4C/top_holders?limit=10` → HTTP 200 (265 ms, 2026-12-07 03:50:08 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/5ciXGB6HQnsiQ3iaDbAvsvMYcUjd2iBDcoYoMyKxqLLo/info` → HTTP 200 (325 ms, 2026-12-07 03:50:08 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/5ciXGB6HQnsiQ3iaDbAvsvMYcUjd2iBDcoYoMyKxqLLo/top_holders?limit=10` → HTTP 200 (284 ms, 2026-12-07 03:50:09 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/7Zvk9ckQuqjxn9twH86BijetEoxtmgTF67KG3G6npump/info` → HTTP 200 (282 ms, 2026-12-07 03:50:09 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/7Zvk9ckQuqjxn9twH86BijetEoxtmgTF67KG3G6npump/top_holders?limit=10` → HTTP 200 (285 ms, 2026-12-07 03:50:09 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/Hn3So6eQ3dhUEkTWGsb7gnGnvQe2aYerQ9QzUsGJpump/info` → HTTP 200 (328 ms, 2026-12-07 03:50:10 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/Hn3So6eQ3dhUEkTWGsb7gnGnvQe2aYerQ9QzUsGJpump/top_holders?limit=10` → HTTP 200 (266 ms, 2026-12-07 03:50:10 UTC) — holder concentration",
+    "`GET /onchain/networks/solana/tokens/DnrvdfbNXhj8EkoUSfbGP2UpQPwWwiKiS58w8oNipump/info` → HTTP 200 (307 ms, 2026-12-07 03:50:10 UTC) — token profile & socials",
+    "`GET /onchain/networks/solana/tokens/DnrvdfbNXhj8EkoUSfbGP2UpQPwWwiKiS58w8oNipump/top_holders?limit=10` → HTTP 200 (299 ms, 2026-12-07 03:50:10 UTC) — holder concentration"
+  ],
+  "_note": "Excerpt of the real run scout_run_20261207-035010.json (1 of 9 watchlist pools, 1 of 5 dropped pools shown; discovery block and the complete 31-call log intact). Run JSONs are written by every run and gitignored locally."
+}
