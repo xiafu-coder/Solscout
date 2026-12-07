@@ -87,22 +87,26 @@ Example runs:
 ## Screenshots — from the real run of 2026-12-03
 
 The SVGs are **vector illustrations of the real terminal output** of that run
-(not raw screenshots); the PNGs below are 2× derivatives regenerated from the
-SVG sources by `docs/screenshots/export_png.py` (CI does this automatically;
-run it locally with `pip install cairosvg && python docs/screenshots/export_png.py`).
+(not raw screenshots) and are embedded directly below. PNG derivatives (2×,
+crisper on some mobile renderers) can be generated from the SVG sources
+locally: `pip install cairosvg && python docs/screenshots/export_png.py`.
+The auto-regeneration CI workflow
+(`.github/workflows/export-png-screenshots.yml`) is prepared but NOT
+installed: the available integration token lacks the GitHub `workflows`
+scope, so the committed embeds below are the SVG sources themselves.
 
 **1. One command, live run** — discovery funnel, screening, counts, audit trail:
 
-![SolScout live run](docs/screenshots/shot-run.png) ([SVG source](docs/screenshots/shot-run.svg))
+![SolScout live run](docs/screenshots/shot-run.svg)
 
 **2. Watchlist card** — every gate with its value, threshold and the endpoint that produced it.
 *Historical 2026-12-03 output — before strict INCOMPLETE classification: the FDV `n/a` entry shown here would no longer reach the watchlist today; it lands in INCOMPLETE instead.*
 
-![Watchlist card](docs/screenshots/shot-watchlist.png) ([SVG source](docs/screenshots/shot-watchlist.svg))
+![Watchlist card](docs/screenshots/shot-watchlist.svg)
 
 **3. Dropped pools + grounding appendix** — exact failure reasons, then the complete call log:
 
-![Dropped table and grounding appendix](docs/screenshots/shot-grounding.png) ([SVG source](docs/screenshots/shot-grounding.svg))
+![Dropped table and grounding appendix](docs/screenshots/shot-grounding.svg)
 
 ## Demo video (≤ 3 minutes) and script
 
