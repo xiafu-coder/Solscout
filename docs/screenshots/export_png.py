@@ -1,11 +1,11 @@
-"""Export the historical SVG illustrations to PNG (2x scale).
+"""Export the SVG illustrations to PNG (2x scale).
 
-The three SVGs in this directory are vector reproductions of the real
-2026-12-03 run output. They contain exactly one unclosed <text> spacer tag
-per file — browsers render that leniently, but strict XML tools (cairosvg,
-many CI image pipelines) reject it. This script repairs that single tag
-IN MEMORY only (the historical SVG files themselves are never modified)
-and writes shot-*.png next to them.
+Covers BOTH the historical 2026-12-03 SVGs in this directory and the fresh
+2026-12-08 run set in run-20261208/. The historical files contain exactly one
+unclosed <text> spacer tag per file — browsers render that leniently, but
+strict XML tools (cairosvg, many CI image pipelines) reject it. This script
+repairs that single tag IN MEMORY only (the SVG files themselves are never
+modified) and writes shot-*.png next to each source.
 
 Usage:
     pip install cairosvg
@@ -46,9 +46,12 @@ def export(svg_path: Path) -> Path:
 
 
 def main() -> None:
-    for svg in sorted(HERE.glob("shot-*.svg")):
+    targets = list(HERE.glob("shot-*.svg"))
+    for sub in sorted(HERE.glob("*/shot-*.svg")):
+        targets.append(sub)
+    for svg in targets:
         png = export(svg)
-        print(f"{png.name}: {png.stat().st_size} bytes")
+        print(f"{png.relative_to(HERE)}: {png.stat().st_size} bytes")
 
 
 if __name__ == "__main__":

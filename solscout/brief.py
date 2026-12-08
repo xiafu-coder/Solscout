@@ -136,7 +136,7 @@ def render_brief(result: RunResult) -> str:
             out.append("**Notes — warnings triggered (informational, not gates):**")
             out.append("")
             for c in warnings:
-                out.append(f"- `{c.name}`: {c.value} · _{c.evidence}_")
+                out.append(f"- `{c.name}`: **WARN** — {c.value} · _{c.evidence}_")
             out.append("")
         if unknowns:
             out.append("**Notes — data gaps (no verdict possible):**")
