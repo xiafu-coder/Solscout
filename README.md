@@ -87,29 +87,60 @@ Example runs:
   and triggered info-level warnings are rendered as WARN. Do not compare them
   1:1 with current output.
 
-## Screenshots — from the real run of 2026-12-03
+## Screenshots — from the real run of 2026-12-08 00:22 UTC
 
-The SVGs are **vector illustrations of the real terminal output** of that run
-(not raw screenshots) and are embedded directly below. PNG derivatives (2×,
-crisper on some mobile renderers) can be generated from the SVG sources
-locally: `pip install cairosvg && python docs/screenshots/export_png.py`.
-The auto-regeneration CI workflow
+The panels below are **vector illustrations of the real terminal output** of
+that run (not raw screenshots); every figure comes from the committed brief
+[`reports/brief-2026-12-08-0022.md`](reports/brief-2026-12-08-0022.md). PNG
+derivatives (2×, crisper on some mobile renderers) are generated from the SVG
+sources locally with one command: `pip install cairosvg && python
+docs/screenshots/export_png.py` — the script covers both this set and the
+historical 2026-12-03 files. The auto-regeneration CI workflow
 (`.github/workflows/export-png-screenshots.yml`) is prepared but NOT
 installed: the available integration token lacks the GitHub `workflows`
-scope, so the committed embeds below are the SVG sources themselves.
+scope and can only write UTF-8 text, so the repo commits the SVG sources and
+produces the binary `.png` files on demand instead of storing them.
 
-**1. One command, live run** — discovery funnel, screening, counts, audit trail:
+**1. One command, live run** — 60 raw pools → 14 deep-screened → 3 watchlist /
+11 dropped, with the full audit trail:
 
-![SolScout live run](docs/screenshots/shot-run.svg)
+![SolScout live run — 2026-12-08](docs/screenshots/run-20261208/shot-run.svg)
 
-**2. Watchlist card** — every gate with its value, threshold and the endpoint that produced it.
-*Historical 2026-12-03 output — before strict INCOMPLETE classification: the FDV `n/a` entry shown here would no longer reach the watchlist today; it lands in INCOMPLETE instead.*
+**2. Watchlist card** — INU / SOL: every gate with its value, threshold and
+the endpoint that produced it; triggered warnings now carry the visible
+`WARN` marker (v0.4.2 renderer):
 
-![Watchlist card](docs/screenshots/shot-watchlist.svg)
+![Watchlist card — 2026-12-08](docs/screenshots/run-20261208/shot-watchlist.svg)
 
-**3. Dropped pools + grounding appendix** — exact failure reasons, then the complete call log:
+**3. Dropped pools + grounding appendix** — exact failure reasons, then the
+complete API call log:
 
-![Dropped table and grounding appendix](docs/screenshots/shot-grounding.svg)
+![Dropped table and grounding appendix — 2026-12-08](docs/screenshots/run-20261208/shot-grounding.svg)
+
+## Historical screenshots — 2026-12-03 build
+
+The 2026-12-03 illustrations are kept for the record. The classification
+logic has been hardened since (strict INCOMPLETE classification, missing
+stats treated as data gaps, visible WARN markers), so the older panels are
+not directly comparable with current output. The saved briefs
+[`reports/brief-2026-12-03-0214.md`](reports/brief-2026-12-03-0214.md) and
+[`reports/brief-2026-12-03-0237.md`](reports/brief-2026-12-03-0237.md) belong
+to the same historical build.
+
+**Watchlist card (2026-12-03)** — *historical output before strict INCOMPLETE
+classification: the FDV `n/a` entry shown here would no longer reach the
+watchlist today; it lands in INCOMPLETE instead:*
+
+![Watchlist card — 2026-12-03](docs/screenshots/shot-watchlist.svg)
+
+<details>
+<summary>More historical panels (2026-12-03)</summary>
+
+![SolScout live run — 2026-12-03](docs/screenshots/shot-run.svg)
+
+![Dropped table and grounding appendix — 2026-12-03](docs/screenshots/shot-grounding.svg)
+
+</details>
 
 ## Demo video (≤ 3 minutes) and script
 

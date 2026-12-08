@@ -4,6 +4,24 @@ All notable changes. Dates are UTC. Honesty-first reporting: only changes
 that actually landed and passed the offline suite are listed, and every
 claim links to a reproducible artifact.
 
+## 0.4.2 — 2026-12-08 — visible WARN markers + fresh 2026-12-08 real-run screenshots
+
+- **Triggered info-level warnings now render as a visible `WARN` marker.** The
+  0.4.1 brief rendered the three note groups (warnings / data gaps / positive
+  signals), but a *triggered* warning line carried no marker — the reader could
+  not tell at a glance that the engine had flagged something. The warnings
+  block now prints `**WARN**` on each triggered line (still informational,
+  still never rejects a pool). Offline suite updated and green: 51/51.
+- **Fresh screenshots from the real 2026-12-08 00:22 UTC run**
+  (`docs/screenshots/run-20261208/`): live-run funnel (60 raw → 14 deep-screened,
+  3 watchlist / 11 dropped), the watchlist card of INU / SOL with WARN lines,
+  and the dropped table + grounding appendix. Every figure in the panels comes
+  from the committed brief `reports/brief-2026-12-08-0022.md`. The README now
+  leads with the 2026-12-08 panels; the 2026-12-03 SVG illustrations move to
+  a historical section of the README.
+- `docs/screenshots/export_png.py` now exports PNG derivatives for both the
+  historical SVGs and the new 2026-12-08 set (2× scale, cairosvg).
+
 ## 0.4.1 — 2026-12-07 — phone tail for the Telegram delivery
 
 - **The Telegram series now ends properly on a phone.** Long briefs are
