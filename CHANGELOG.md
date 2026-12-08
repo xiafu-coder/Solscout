@@ -16,8 +16,9 @@ claim links to a reproducible artifact.
   (`docs/screenshots/run-20261208/`): live-run funnel (60 raw → 14 deep-screened,
   3 watchlist / 11 dropped), the watchlist card of INU / SOL with WARN lines,
   and the dropped table + grounding appendix. Every figure in the panels comes
-  from the committed brief `reports/brief-2026-12-08-0022.md`. The 2026-12-03
-  SVG illustrations move to a historical section of the README.
+  from the committed brief `reports/brief-2026-12-08-0022.md`. The README now
+  leads with the 2026-12-08 panels; the 2026-12-03 SVG illustrations move to
+  a historical section of the README.
 - `docs/screenshots/export_png.py` now exports PNG derivatives for both the
   historical SVGs and the new 2026-12-08 set (2× scale, cairosvg).
 
